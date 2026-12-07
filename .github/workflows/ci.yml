@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     strategy:
-    fail-fast: false
+      fail-fast: false   # one failing image must not cancel the other 11
       matrix:
         include:
           - { name: auth-service, context: ., file: services/auth-service/Dockerfile }
@@ -147,7 +147,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
-          continue-on-error: true
+        continue-on-error: true   # report vulnerabilities without failing the build
 
   # ── End-to-end on the real stack ────────────────────────────────────────────
   e2e:
