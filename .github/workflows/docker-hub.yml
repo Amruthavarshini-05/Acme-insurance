@@ -1,0 +1,75 @@
+name: docker-hub
+
+# Pipeline: build the 12 Docker images and push them to hub.docker.com.
+# Runs on every push to main, and by hand from Actions -> docker-hub -> Run workflow.
+#
+# One-time setup (repo Settings -> Secrets and variables -> Actions -> Secrets):
+#   DOCKERHUB_USERNAME  your Docker Hub username, e.g. amrutha17docker
+#   DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write access
+#
+# Each image is pushed as <username>/insurance-<service> with two tags: the commit SHA and "latest".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: auth-service, context: ., file: services/auth-service/Dockerfile }
+          - { name: customer-service, context: ., file: services/customer-service/Dockerfile }
+          - { name: policy-service, context: ., file: services/policy-service/Dockerfile }
+          - { name: premium-service, context: ., file: services/premium-service/Dockerfile }
+          - { name: payment-service, context: ., file: services/payment-service/Dockerfile }
+          - { name: document-service, context: ., file: services/document-service/Dockerfile }
+          - { name: admin-service, context: ., file: services/admin-service/Dockerfile }
+          - { name: assistant-service, context: ., file: services/assistant-service/Dockerfile }
+          - { name: claims-service, context: ., file: services/claims-service/Dockerfile }
+          - { name: notification-service, context: services/notification-service, file: services/notification-service/Dockerfile }
+          - { name: api-gateway, context: gateway, file: gateway/Dockerfile }
+          - { name: web, context: web, file: web/Dockerfile }
+    steps:
+      - name: Check the Docker Hub secrets are set
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$USERNAME" ] || [ -z "$TOKEN" ]; then
+            echo "::error::Add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN under Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+          # Docker image names must be lowercase
+          echo "HUB_USER=$(echo "$USERNAME" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ env.HUB_USER }}/insurance-${{ matrix.name }}:${{ github.sha }}
+            ${{ env.HUB_USER }}/insurance-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=hub-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=hub-${{ matrix.name }}
+
+      - name: Summary
+        run: echo "Pushed ${HUB_USER}/insurance-${{ matrix.name }}:latest and :${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
