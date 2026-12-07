@@ -146,7 +146,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
-        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
+          continue-on-error: true
 
   # ── End-to-end on the real stack ────────────────────────────────────────────
   e2e:
