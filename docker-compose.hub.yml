@@ -1,0 +1,22 @@
+# Run the platform from the images on Docker Hub instead of building them.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml up -d --no-build
+#
+# HUB_USER (your Docker Hub username, lowercase) and TAG come from .env or the shell.
+x-hub: &hub
+  pull_policy: always
+
+services:
+  auth-service:         { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-auth-service:${TAG:-v1}" }
+  customer-service:     { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-customer-service:${TAG:-v1}" }
+  policy-service:       { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-policy-service:${TAG:-v1}" }
+  premium-service:      { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-premium-service:${TAG:-v1}" }
+  payment-service:      { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-payment-service:${TAG:-v1}" }
+  document-service:     { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-document-service:${TAG:-v1}" }
+  admin-service:        { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-admin-service:${TAG:-v1}" }
+  assistant-service:    { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-assistant-service:${TAG:-v1}" }
+  claims-service:       { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-claims-service:${TAG:-v1}" }
+  notification-service: { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-notification-service:${TAG:-v1}" }
+  api-gateway:          { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-api-gateway:${TAG:-v1}" }
+  web:                  { <<: *hub, image: "${HUB_USER:-amrutha17docker}/insurance-web:${TAG:-v1}" }
